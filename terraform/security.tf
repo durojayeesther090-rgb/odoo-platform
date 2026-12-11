@@ -50,7 +50,7 @@ resource "aws_security_group" "monitoring" {
 # ---- Bastion -----------------------------------------------------------------------
 resource "aws_vpc_security_group_ingress_rule" "bastion_ssh_admin" {
   security_group_id = aws_security_group.bastion.id
-  description       = "SSH from the administrator's IP"
+  description       = "SSH from the administrator IP only"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
@@ -243,7 +243,7 @@ resource "aws_vpc_security_group_ingress_rule" "monitoring_ssh_from_bastion" {
 
 resource "aws_vpc_security_group_ingress_rule" "monitoring_node_exporter_self" {
   security_group_id            = aws_security_group.monitoring.id
-  description                  = "Prometheus scrapes its own host's node_exporter via the private IP"
+  description                  = "Prometheus scrapes the node_exporter on its own host via the private IP"
   ip_protocol                  = "tcp"
   from_port                    = 9100
   to_port                      = 9100

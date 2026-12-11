@@ -6,7 +6,7 @@ data "amazon-ami" "ubuntu_bastion" {
   region      = var.aws_region
   most_recent = true
   owners      = ["099720109477"] # Canonical
-  filters = {
+  filters     = {
     name                = "ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"
     root-device-type    = "ebs"
     virtualization-type = "hvm"
@@ -44,10 +44,10 @@ build {
   sources = ["source.amazon-ebs.bastion"]
 
   provisioner "ansible" {
-    playbook_file   = "${path.root}/../ansible/playbooks/packer-bastion.yml"
-    user            = var.ssh_username
-    use_proxy       = false
-    extra_arguments = ["--extra-vars", "vpc_cidr=${var.vpc_cidr}"]
+    playbook_file    = "${path.root}/../ansible/playbooks/packer-bastion.yml"
+    user             = var.ssh_username
+    use_proxy        = false
+    extra_arguments  = ["--extra-vars", "bastion_vpc_cidr=${var.vpc_cidr}"]
     ansible_env_vars = [
       "ANSIBLE_CONFIG=${path.root}/../ansible/ansible.cfg",
       "ANSIBLE_ROLES_PATH=${path.root}/../ansible/roles",

@@ -46,4 +46,4 @@ nmap -Pn -p 22,80,3000,5432,8069,9090,9100 <bastion_ip> <alb_dns>
 7. **`admin_passwd` is plaintext in `odoo.conf`** → store a PBKDF2 hash.
 8. **SSH keys are shared** → individual keys per admin, or AWS SSM Session Manager with IAM.
 9. **No WAF / rate limiting** → AWS WAF on the ALB.
-10. **Trivy scan is report-only in CI** because it flags the deliberately public listener and egress rules; tighten after HTTPS.
+10. **No automated misconfiguration scan in CI yet** → add Trivy or Checkov on `terraform/` once HTTPS is in place (they flag the deliberately public ALB listener and the outbound rules).

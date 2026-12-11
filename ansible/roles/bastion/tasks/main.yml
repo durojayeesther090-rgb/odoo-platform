@@ -73,7 +73,7 @@
     rule: allow
     port: "{{ bastion_node_exporter_port }}"
     proto: tcp
-    src: "{{ vpc_cidr }}"
+    src: "{{ bastion_vpc_cidr }}"
 
 - name: Deny all other inbound traffic and enable the firewall
   community.general.ufw:

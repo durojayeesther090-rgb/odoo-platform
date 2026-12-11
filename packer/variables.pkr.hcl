@@ -34,7 +34,7 @@ variable "build_timestamp" {
 }
 
 locals {
-  suffix = var.build_timestamp != "" ? var.build_timestamp : formatdate("YYYYMMDD-hhmmss", timestamp())
+  suffix      = var.build_timestamp != "" ? var.build_timestamp : formatdate("YYYYMMDD-hhmmss", timestamp())
   common_tags = {
     ManagedBy = "packer"
     Project   = "odoo-platform"

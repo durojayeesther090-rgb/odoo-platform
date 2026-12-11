@@ -84,7 +84,7 @@ Terraform renders `ansible/inventory/hosts.ini` (IPs, bastion ProxyCommand, subn
 
 ## 12. CI/CD shape
 
-* **CI** (no credentials): lint, syntax, `terraform validate`, `packer validate`, security scan, plus a guard that rejects an unencrypted vault file.
+* **CI** (no credentials): lint, syntax, `terraform validate`, `packer validate`, plus a guard that rejects an unencrypted vault file.
 * **CD**: build images → `terraform plan` → **manual approval** → apply *the exact reviewed plan* → Ansible → smoke tests. Authentication to AWS uses **OIDC** (short-lived credentials), never stored access keys.
 * `concurrency` prevents two deployments overlapping; Terraform state locking (S3 + DynamoDB) is the second safety net.
 

@@ -18,5 +18,6 @@ packer_cache/
 
 # Python / misc
 __pycache__/
+.ansible/
 *.retry
 .DS_Store

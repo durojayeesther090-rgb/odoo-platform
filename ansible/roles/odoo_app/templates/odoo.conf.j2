@@ -18,17 +18,17 @@ proxy_mode = True
 
 ; --- Network ---
 http_interface = 0.0.0.0
-http_port = {{ odoo_http_port }}
+http_port = {{ odoo_app_http_port }}
 
 ; --- Performance ---
-workers = {{ odoo_workers }}
-limit_memory_hard = {{ odoo_limit_memory_hard }}
-limit_memory_soft = {{ odoo_limit_memory_soft }}
-limit_time_cpu = {{ odoo_limit_time_cpu }}
-limit_time_real = {{ odoo_limit_time_real }}
+workers = {{ odoo_app_workers }}
+limit_memory_hard = {{ odoo_app_limit_memory_hard }}
+limit_memory_soft = {{ odoo_app_limit_memory_soft }}
+limit_time_cpu = {{ odoo_app_limit_time_cpu }}
+limit_time_real = {{ odoo_app_limit_time_real }}
 
 ; --- Paths and logging ---
-data_dir = {{ odoo_data_dir }}
+data_dir = {{ odoo_app_data_dir }}
 addons_path = /usr/lib/python3/dist-packages/odoo/addons
-logfile = {{ odoo_log_dir }}/odoo-server.log
+logfile = {{ odoo_app_log_dir }}/odoo-server.log
 log_level = info

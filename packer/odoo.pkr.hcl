@@ -7,7 +7,7 @@ data "amazon-ami" "ubuntu_odoo" {
   region      = var.aws_region
   most_recent = true
   owners      = ["099720109477"]
-  filters = {
+  filters     = {
     name                = "ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"
     root-device-type    = "ebs"
     virtualization-type = "hvm"
@@ -46,10 +46,10 @@ build {
   sources = ["source.amazon-ebs.odoo"]
 
   provisioner "ansible" {
-    playbook_file   = "${path.root}/../ansible/playbooks/packer-odoo.yml"
-    user            = var.ssh_username
-    use_proxy       = false
-    extra_arguments = ["--extra-vars", "odoo_version=${var.odoo_version}"]
+    playbook_file    = "${path.root}/../ansible/playbooks/packer-odoo.yml"
+    user             = var.ssh_username
+    use_proxy        = false
+    extra_arguments  = ["--extra-vars", "odoo_image_version=${var.odoo_version}"]
     ansible_env_vars = [
       "ANSIBLE_CONFIG=${path.root}/../ansible/ansible.cfg",
       "ANSIBLE_ROLES_PATH=${path.root}/../ansible/roles",

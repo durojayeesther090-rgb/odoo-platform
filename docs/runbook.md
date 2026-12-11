@@ -103,7 +103,7 @@ make tunnel          # then browse http://localhost:3000 (admin / vault_grafana_
 | verify: "bastion → DB should fail" **fails** | A security group is too permissive | Review `terraform/security.tf`; the DB SG must only allow the Odoo SG on 5432 |
 | Prometheus target **down** | SG/ufw blocks the exporter port, or exporter stopped | `curl http://<ip>:9100/metrics` from the monitoring host; `systemctl status node_exporter` |
 | Grafana tunnel refuses | Wrong host or Grafana down | Confirm `systemctl status grafana-server` on the monitoring host |
-| Reports/PDF fail in Odoo | wkhtmltopdf missing | `wkhtmltopdf --version`; set `odoo_install_wkhtmltopdf: true`, rebuild image |
+| Reports/PDF fail in Odoo | wkhtmltopdf missing | `wkhtmltopdf --version`; set `odoo_image_install_wkhtmltopdf: true`, rebuild image |
 
 ## 7. Teardown
 

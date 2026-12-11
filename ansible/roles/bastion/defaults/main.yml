@@ -12,7 +12,7 @@ bastion_fail2ban_findtime: 600
 bastion_fail2ban_bantime: 3600
 
 # Packer passes the real value; used to let Prometheus scrape node_exporter.
-vpc_cidr: "10.0.0.0/16"
+bastion_vpc_cidr: "10.0.0.0/16"
 bastion_node_exporter_port: 9100
 
 bastion_packages:

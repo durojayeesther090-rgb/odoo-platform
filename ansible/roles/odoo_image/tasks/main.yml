@@ -11,26 +11,26 @@
 
 - name: Download wkhtmltopdf (patched Qt build)
   ansible.builtin.get_url:
-    url: "{{ wkhtmltopdf_url }}"
-    dest: "{{ wkhtmltopdf_deb_dest }}"
+    url: "{{ odoo_image_wkhtmltopdf_url }}"
+    dest: "{{ odoo_image_wkhtmltopdf_deb_dest }}"
     mode: "0644"
-  when: odoo_install_wkhtmltopdf | bool
+  when: odoo_image_install_wkhtmltopdf | bool
 
 - name: Install wkhtmltopdf
   ansible.builtin.apt:
-    deb: "{{ wkhtmltopdf_deb_dest }}"
+    deb: "{{ odoo_image_wkhtmltopdf_deb_dest }}"
     lock_timeout: 300
-  when: odoo_install_wkhtmltopdf | bool
+  when: odoo_image_install_wkhtmltopdf | bool
 
-- name: Download the Odoo {{ odoo_version }} package
+- name: Download the Odoo package
   ansible.builtin.get_url:
-    url: "{{ odoo_deb_url }}"
-    dest: "{{ odoo_deb_dest }}"
+    url: "{{ odoo_image_deb_url }}"
+    dest: "{{ odoo_image_deb_dest }}"
     mode: "0644"
 
 - name: Install Odoo (apt resolves all Python dependencies from the Ubuntu repositories)
   ansible.builtin.apt:
-    deb: "{{ odoo_deb_dest }}"
+    deb: "{{ odoo_image_deb_dest }}"
     lock_timeout: 300
 
 # The package's post-install script starts Odoo against a database that does not exist.
@@ -45,14 +45,14 @@
     path: "{{ item }}"
     state: absent
   loop:
-    - "{{ odoo_deb_dest }}"
-    - "{{ wkhtmltopdf_deb_dest }}"
+    - "{{ odoo_image_deb_dest }}"
+    - "{{ odoo_image_wkhtmltopdf_deb_dest }}"
 
 - name: Record what was baked into this image
   ansible.builtin.copy:
     dest: /etc/odoo-image-release
     content: |
-      odoo_version={{ odoo_version }}
+      odoo_image_version={{ odoo_image_version }}
       built_by=packer+ansible
     owner: root
     group: root

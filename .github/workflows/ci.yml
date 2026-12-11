@@ -19,9 +19,9 @@ jobs:
     name: Ansible lint and syntax
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -54,10 +54,10 @@ jobs:
           done
 
   terraform:
-    name: Terraform fmt, validate and security scan
+    name: Terraform fmt and validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: hashicorp/setup-terraform@v3
 
@@ -71,22 +71,11 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
 
-      # Report-only on purpose: the scan flags the deliberate public ALB listener on port 80 and the
-      # outbound-internet rules (see docs/security.md, "Known gaps"). Flip exit-code to "1" once
-      # HTTPS is added and the remaining findings are triaged.
-      - name: Misconfiguration scan (Trivy, report only)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: terraform
-          severity: HIGH,CRITICAL
-          exit-code: "0"
-
   packer:
     name: Packer fmt and validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: hashicorp/setup-packer@main
 

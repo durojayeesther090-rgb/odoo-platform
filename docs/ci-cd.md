@@ -5,7 +5,7 @@
 ```
  Pull request ─► CI ──────────────────────────────────────────────┐
                  │ yamllint · ansible-lint · syntax-check         │ must be green to merge
-                 │ terraform fmt · validate · Trivy scan          │
+                 │ terraform fmt · validate                      │
                  │ packer fmt · validate                          │
                  └────────────────────────────────────────────────┘
  Merge to main ─► CD
@@ -39,7 +39,6 @@
 | Syntax | `ansible-playbook --syntax-check` | Playbooks parse and modules resolve | broken YAML/module |
 | Validate | `terraform validate`, `packer validate` | Config is internally consistent | invalid HCL |
 | Format | `terraform fmt -check`, `packer fmt -check` | Consistent formatting | unformatted (run `make fmt`) |
-| Scan | Trivy config | Misconfigurations (report-only for now) | n/a |
 | Build | Packer | Create AMIs named with the commit SHA | provisioning error |
 | Plan | Terraform | Preview infrastructure changes | invalid plan |
 | Approve | GitHub Environment | Human gate before changes | rejected |
