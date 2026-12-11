@@ -6,6 +6,7 @@ resource "local_file" "ansible_inventory" {
 
   content = templatefile("${path.module}/templates/inventory.tpl", {
     bastion_public_ip     = aws_eip.bastion.public_ip
+    bastion_private_ip    = aws_instance.bastion.private_ip
     odoo_private_ips      = aws_instance.odoo[*].private_ip
     db_private_ip         = aws_instance.db.private_ip
     monitoring_private_ip = aws_instance.monitoring.private_ip

@@ -20,7 +20,7 @@ scrape_configs:
 {% if groups.get(role, []) | length > 0 %}
       - targets:
 {% for h in groups[role] %}
-          - "{{ hostvars[h].ansible_host }}:{{ prometheus_node_port }}"
+          - "{{ hostvars[h].private_ip | default(hostvars[h].ansible_host) }}:{{ prometheus_node_port }}"
 {% endfor %}
         labels:
           role: {{ role }}

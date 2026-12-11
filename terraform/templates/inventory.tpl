@@ -2,7 +2,7 @@
 # Private hosts are reached through the bastion with ProxyCommand (equivalent to ssh -J).
 
 [bastion]
-bastion-1 ansible_host=${bastion_public_ip} ansible_user=ubuntu
+bastion-1 ansible_host=${bastion_public_ip} private_ip=${bastion_private_ip} ansible_user=ubuntu
 
 [odoo]
 %{ for i, ip in odoo_private_ips ~}
