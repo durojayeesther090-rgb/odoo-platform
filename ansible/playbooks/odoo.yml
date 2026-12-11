@@ -1,0 +1,9 @@
+---
+# Application tier: apply environment-specific config to hosts launched from the Odoo AMI.
+- name: Configure and start Odoo
+  hosts: odoo
+  become: true
+  serial: 1                # rolling: one node at a time so the ALB always has a healthy target
+  max_fail_percentage: 0
+  roles:
+    - odoo_app

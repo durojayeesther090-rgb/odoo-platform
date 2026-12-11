@@ -1,0 +1,9 @@
+---
+# Bound to loopback: reach it with an SSH tunnel through the bastion (see docs/runbook.md).
+grafana_listen_addr: "127.0.0.1"
+grafana_listen_port: 3000
+grafana_prometheus_url: "http://127.0.0.1:9090"
+grafana_dashboards_dir: /var/lib/grafana/dashboards
+grafana_apt_key_url: "https://apt.grafana.com/gpg.key"
+grafana_apt_key_path: /etc/apt/keyrings/grafana.asc
+grafana_apt_repo: "deb [signed-by=/etc/apt/keyrings/grafana.asc] https://apt.grafana.com stable main"

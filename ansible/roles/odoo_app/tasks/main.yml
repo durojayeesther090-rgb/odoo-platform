@@ -1,0 +1,73 @@
+---
+- name: Fail early if required settings are missing
+  ansible.builtin.assert:
+    that:
+      - db_host is defined
+      - odoo_db_password is defined
+      - odoo_admin_passwd is defined
+    fail_msg: "db_host and the vault secrets must be set (see inventory/group_vars/all/vault.yml.example)"
+    quiet: true
+
+- name: Render /etc/odoo/odoo.conf
+  ansible.builtin.template:
+    src: odoo.conf.j2
+    dest: "{{ odoo_conf }}"
+    owner: root
+    group: odoo
+    mode: "0640"
+  no_log: true
+  notify: Restart odoo
+
+- name: Wait until PostgreSQL accepts connections from this host
+  ansible.builtin.wait_for:
+    host: "{{ db_host }}"
+    port: "{{ db_port }}"
+    timeout: 120
+
+- name: Check whether the database schema was already initialised
+  ansible.builtin.stat:
+    path: "{{ odoo_init_marker }}"
+  register: odoo_initialised
+
+# Runs once per environment. Odoo creates its tables and loads the base module.
+- name: Initialise the Odoo database (first run only)
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/odoo
+      - --config={{ odoo_conf }}
+      - --database={{ db_name }}
+      - --init=base
+      - --without-demo=all
+      - --no-http
+      - --stop-after-init
+  become: true
+  become_user: odoo
+  async: "{{ odoo_init_timeout }}"
+  poll: 15
+  when: not odoo_initialised.stat.exists
+  changed_when: true
+  register: odoo_init
+
+- name: Record that initialisation completed
+  ansible.builtin.file:
+    path: "{{ odoo_init_marker }}"
+    state: touch
+    owner: odoo
+    group: odoo
+    mode: "0644"
+  when: odoo_init is changed
+
+- name: Enable and start Odoo
+  ansible.builtin.systemd:
+    name: odoo
+    enabled: true
+    state: started
+
+- name: Wait for the health endpoint (this is what the ALB checks too)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ odoo_http_port }}/web/health"
+    status_code: 200
+  register: odoo_health
+  retries: 30
+  delay: 10
+  until: odoo_health.status == 200

@@ -1,0 +1,21 @@
+---
+bastion_allowed_users:
+  - ubuntu
+bastion_ssh_port: 22
+bastion_max_auth_tries: 3
+bastion_login_grace_time: 30
+bastion_client_alive_interval: 300
+bastion_client_alive_count_max: 2
+
+bastion_fail2ban_maxretry: 3
+bastion_fail2ban_findtime: 600
+bastion_fail2ban_bantime: 3600
+
+# Packer passes the real value; used to let Prometheus scrape node_exporter.
+vpc_cidr: "10.0.0.0/16"
+bastion_node_exporter_port: 9100
+
+bastion_packages:
+  - auditd
+  - fail2ban
+  - ufw

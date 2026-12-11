@@ -1,0 +1,65 @@
+---
+- name: Create the blackbox_exporter system user
+  ansible.builtin.user:
+    name: "{{ blackbox_exporter_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Download the blackbox_exporter release archive
+  ansible.builtin.get_url:
+    url: "{{ blackbox_exporter_url }}"
+    dest: "/tmp/blackbox_exporter-{{ blackbox_exporter_version }}.tar.gz"
+    mode: "0644"
+
+- name: Unpack blackbox_exporter
+  ansible.builtin.unarchive:
+    src: "/tmp/blackbox_exporter-{{ blackbox_exporter_version }}.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "{{ blackbox_exporter_install_dir }}/blackbox_exporter"
+    owner: root
+    group: root
+  notify: Restart blackbox_exporter
+
+- name: Link the versioned binary into PATH
+  ansible.builtin.file:
+    src: "{{ blackbox_exporter_install_dir }}/blackbox_exporter"
+    dest: /usr/local/bin/blackbox_exporter
+    state: link
+  notify: Restart blackbox_exporter
+
+- name: Create the config directory
+  ansible.builtin.file:
+    path: /etc/blackbox_exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy probe modules
+  ansible.builtin.template:
+    src: blackbox.yml.j2
+    dest: /etc/blackbox_exporter/blackbox.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart blackbox_exporter
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: blackbox_exporter.service.j2
+    dest: /etc/systemd/system/blackbox_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart blackbox_exporter
+
+- name: Enable and start blackbox_exporter
+  ansible.builtin.systemd:
+    name: blackbox_exporter
+    enabled: true
+    state: started
+    daemon_reload: true

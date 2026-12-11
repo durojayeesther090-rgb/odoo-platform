@@ -1,0 +1,12 @@
+# Managed by Ansible (role: grafana)
+apiVersion: 1
+providers:
+  - name: platform
+    orgId: 1
+    folder: Odoo Platform
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: {{ grafana_dashboards_dir }}

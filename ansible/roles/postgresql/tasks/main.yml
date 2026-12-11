@@ -1,0 +1,65 @@
+---
+- name: Install PostgreSQL and the Python driver Ansible needs
+  ansible.builtin.apt:
+    name: "{{ postgresql_packages }}"
+    state: present
+    lock_timeout: 300
+
+- name: Ensure PostgreSQL is running and enabled
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Deploy tuning and network settings (conf.d drop-in)
+  ansible.builtin.template:
+    src: 10-odoo.conf.j2
+    dest: "{{ postgresql_conf_dir }}/conf.d/10-odoo.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart postgresql   # listen_addresses and shared_buffers need a full restart
+
+- name: Deploy client authentication rules (pg_hba.conf)
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ postgresql_conf_dir }}/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgresql
+
+# Flush now: the SQL tasks below need the new password_encryption setting active.
+- name: Apply configuration changes before creating roles
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the Odoo database role (no superuser, no CREATEDB, no CREATEROLE)
+  community.postgresql.postgresql_user:
+    name: "{{ odoo_db_user }}"
+    password: "{{ odoo_db_password }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    encrypted: true
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Create the Odoo database owned by that role
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ odoo_db_user }}"
+    encoding: UTF8
+    lc_collate: C
+    lc_ctype: C
+    template: template0
+  become: true
+  become_user: postgres
+
+- name: Revoke default PUBLIC access to the Odoo database
+  community.postgresql.postgresql_privs:
+    db: "{{ db_name }}"
+    type: database
+    privs: CONNECT
+    role: PUBLIC
+    state: absent
+  become: true
+  become_user: postgres

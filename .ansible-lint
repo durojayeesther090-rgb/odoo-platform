@@ -1,0 +1,7 @@
+profile: production
+exclude_paths:
+  - .github/
+  - terraform/
+  - packer/
+skip_list:
+  - yaml[line-length]

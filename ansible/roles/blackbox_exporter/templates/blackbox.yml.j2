@@ -1,0 +1,11 @@
+# Managed by Ansible (role: blackbox_exporter)
+modules:
+  # Odoo returns {"status": "pass"} from /web/health when the app is up and can reach its database.
+  odoo_health:
+    prober: http
+    timeout: 10s
+    http:
+      method: GET
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp:
+        - '"status":\s*"pass"'

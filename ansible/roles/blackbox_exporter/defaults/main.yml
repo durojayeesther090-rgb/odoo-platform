@@ -1,0 +1,9 @@
+---
+# yamllint disable rule:line-length
+blackbox_exporter_version: "0.25.0"
+blackbox_exporter_arch: "amd64"
+blackbox_exporter_listen: "127.0.0.1:9115"
+blackbox_exporter_user: blackbox_exporter
+blackbox_exporter_install_dir: "/opt/blackbox_exporter-{{ blackbox_exporter_version }}.linux-{{ blackbox_exporter_arch }}"
+blackbox_exporter_url: >-
+  https://github.com/prometheus/blackbox_exporter/releases/download/v{{ blackbox_exporter_version }}/blackbox_exporter-{{ blackbox_exporter_version }}.linux-{{ blackbox_exporter_arch }}.tar.gz

@@ -1,0 +1,100 @@
+name: CI
+
+# Runs on every pull request and push to main. Nothing here touches AWS or needs secrets:
+# it only proves the code is well-formed and safe to merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ansible:
+    name: Ansible lint and syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tooling
+        run: |
+          pip install ansible-core ansible-lint yamllint
+          ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Refuse an unencrypted vault file
+        run: |
+          f=ansible/inventory/group_vars/all/vault.yml
+          if [ -f "$f" ] && ! head -1 "$f" | grep -q '^\$ANSIBLE_VAULT;'; then
+            echo "::error::$f exists but is NOT encrypted. Run: ansible-vault encrypt $f"
+            exit 1
+          fi
+
+      - name: yamllint
+        run: yamllint .
+
+      - name: ansible-lint
+        working-directory: ansible
+        run: ansible-lint playbooks/ roles/
+
+      - name: Syntax-check every playbook
+        working-directory: ansible
+        run: |
+          for pb in playbooks/*.yml; do
+            echo "== $pb"
+            ansible-playbook -i inventory/hosts.ini.example --syntax-check "$pb"
+          done
+
+  terraform:
+    name: Terraform fmt, validate and security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Format check
+        run: terraform fmt -check -recursive -diff
+        working-directory: terraform
+
+      - name: Validate (no backend, no credentials needed)
+        working-directory: terraform
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      # Report-only on purpose: the scan flags the deliberate public ALB listener on port 80 and the
+      # outbound-internet rules (see docs/security.md, "Known gaps"). Flip exit-code to "1" once
+      # HTTPS is added and the remaining findings are triaged.
+      - name: Misconfiguration scan (Trivy, report only)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: terraform
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+  packer:
+    name: Packer fmt and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-packer@main
+
+      - name: Format check
+        run: packer fmt -check -recursive packer
+
+      - name: Validate (syntax only, no AWS calls)
+        working-directory: packer
+        run: |
+          packer init .
+          packer validate -syntax-only .

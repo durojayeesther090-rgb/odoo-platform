@@ -1,0 +1,22 @@
+# Secrets and generated files
+.vault_pass
+*.pem
+*.tfvars
+!terraform.tfvars.example
+ansible/inventory/hosts.ini
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+tfplan
+
+# Packer
+packer/manifest-*.json
+packer_cache/
+
+# Python / misc
+__pycache__/
+*.retry
+.DS_Store

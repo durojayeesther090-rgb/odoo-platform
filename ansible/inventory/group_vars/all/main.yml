@@ -1,0 +1,24 @@
+---
+# Shared, non-secret settings used by several roles.
+# Network values below are defaults; Terraform overrides them in the generated
+# inventory ([all:vars] in hosts.ini) so Ansible always matches the real network.
+
+vpc_cidr: "10.0.0.0/16"
+app_subnet_cidrs:
+  - "10.0.10.0/24"
+  - "10.0.11.0/24"
+
+# Database (PostgreSQL) -------------------------------------------------------
+db_host: "10.0.20.10"          # overridden by Terraform
+db_port: 5432
+db_name: odoo
+odoo_db_user: odoo
+odoo_db_password: "{{ vault_odoo_db_password }}"
+exporter_db_user: postgres_exporter
+exporter_db_password: "{{ vault_exporter_db_password }}"
+
+# Odoo ------------------------------------------------------------------------
+odoo_admin_passwd: "{{ vault_odoo_admin_passwd }}"
+
+# Grafana ---------------------------------------------------------------------
+grafana_admin_password: "{{ vault_grafana_admin_password }}"

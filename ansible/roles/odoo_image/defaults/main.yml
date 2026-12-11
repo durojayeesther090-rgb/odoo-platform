@@ -1,0 +1,15 @@
+---
+odoo_version: "17.0"
+odoo_deb_url: "https://nightly.odoo.com/{{ odoo_version }}/nightly/deb/odoo_{{ odoo_version }}.latest_all.deb"
+odoo_deb_dest: /tmp/odoo.deb
+
+# Needed to print PDF reports (invoices, quotations). Odoo requires the "patched Qt" build.
+odoo_install_wkhtmltopdf: true
+wkhtmltopdf_url: "https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb"
+wkhtmltopdf_deb_dest: /tmp/wkhtmltox.deb
+
+odoo_image_packages:
+  - fontconfig
+  - xfonts-75dpi
+  - xfonts-base
+  - postgresql-client   # psql, used by the verify playbook and for troubleshooting

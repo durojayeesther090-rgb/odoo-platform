@@ -1,0 +1,19 @@
+# Managed by Ansible (role: postgresql). Loaded via conf.d/ and overrides postgresql.conf.
+
+# --- Network ---
+listen_addresses = '{{ postgresql_listen_addresses }}'
+max_connections = {{ postgresql_max_connections }}
+
+# --- Security ---
+password_encryption = scram-sha-256
+
+# --- Memory (derived from this host's RAM) ---
+shared_buffers = {{ postgresql_shared_buffers_mb }}MB
+effective_cache_size = {{ postgresql_effective_cache_size_mb }}MB
+maintenance_work_mem = {{ postgresql_maintenance_work_mem_mb }}MB
+work_mem = {{ postgresql_work_mem_mb }}MB
+
+# --- Logging (useful when debugging connection problems) ---
+log_connections = on
+log_disconnections = on
+log_min_duration_statement = 1000

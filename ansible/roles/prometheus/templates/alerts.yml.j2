@@ -1,0 +1,56 @@
+# Managed by Ansible (role: prometheus)
+# No Alertmanager is deployed; these show as "firing" in the Prometheus/Grafana UI.
+# Adding Alertmanager (email/Slack) is the natural next step.
+groups:
+  - name: platform
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ '{{ $labels.job }}' }} target {{ '{{ $labels.instance }}' }} is down"
+
+      - alert: HighCpuUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU above 85% for 10m on {{ '{{ $labels.instance }}' }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Memory above 90% on {{ '{{ $labels.instance }}' }}"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{fstype=~"ext4|xfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs"}) * 100 < 15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Less than 15% disk free on {{ '{{ $labels.instance }}' }} ({{ '{{ $labels.mountpoint }}' }})"
+
+  - name: application
+    rules:
+      - alert: OdooHealthCheckFailing
+        expr: probe_success{job="blackbox-odoo"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Odoo /web/health is failing on {{ '{{ $labels.instance }}' }}"
+
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "PostgreSQL is not responding on {{ '{{ $labels.instance }}' }}"
+
+      - alert: PostgresConnectionsHigh
+        expr: sum by (instance) (pg_stat_activity_count) > 80
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 80 PostgreSQL connections on {{ '{{ $labels.instance }}' }}"

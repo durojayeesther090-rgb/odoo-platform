@@ -1,0 +1,59 @@
+---
+# Goal of this role: leave the image with Odoo INSTALLED but NOT configured or running.
+# Environment-specific settings (DB host, passwords) are applied at deploy time by odoo_app.
+
+- name: Install Odoo runtime prerequisites
+  ansible.builtin.apt:
+    name: "{{ odoo_image_packages }}"
+    state: present
+    update_cache: true
+    lock_timeout: 300
+
+- name: Download wkhtmltopdf (patched Qt build)
+  ansible.builtin.get_url:
+    url: "{{ wkhtmltopdf_url }}"
+    dest: "{{ wkhtmltopdf_deb_dest }}"
+    mode: "0644"
+  when: odoo_install_wkhtmltopdf | bool
+
+- name: Install wkhtmltopdf
+  ansible.builtin.apt:
+    deb: "{{ wkhtmltopdf_deb_dest }}"
+    lock_timeout: 300
+  when: odoo_install_wkhtmltopdf | bool
+
+- name: Download the Odoo {{ odoo_version }} package
+  ansible.builtin.get_url:
+    url: "{{ odoo_deb_url }}"
+    dest: "{{ odoo_deb_dest }}"
+    mode: "0644"
+
+- name: Install Odoo (apt resolves all Python dependencies from the Ubuntu repositories)
+  ansible.builtin.apt:
+    deb: "{{ odoo_deb_dest }}"
+    lock_timeout: 300
+
+# The package's post-install script starts Odoo against a database that does not exist.
+- name: Stop and disable Odoo in the image (odoo_app enables it once it is configured)
+  ansible.builtin.systemd:
+    name: odoo
+    state: stopped
+    enabled: false
+
+- name: Remove downloaded installers
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ odoo_deb_dest }}"
+    - "{{ wkhtmltopdf_deb_dest }}"
+
+- name: Record what was baked into this image
+  ansible.builtin.copy:
+    dest: /etc/odoo-image-release
+    content: |
+      odoo_version={{ odoo_version }}
+      built_by=packer+ansible
+    owner: root
+    group: root
+    mode: "0644"

@@ -1,0 +1,11 @@
+---
+# Observability tier: Prometheus + Blackbox exporter + Grafana on one private host.
+- name: Configure the monitoring server
+  hosts: monitoring
+  become: true
+  roles:
+    - common
+    - node_exporter
+    - prometheus
+    - blackbox_exporter
+    - grafana

@@ -1,0 +1,15 @@
+# Managed by Ansible (role: postgresql)
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+
+# Local administration on the server itself
+local   all             postgres                                peer
+local   all             all                                     peer
+
+# Loopback TCP (used by postgres_exporter)
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+
+# Application tier: ONLY the odoo role, ONLY the odoo database, ONLY from app subnets
+{% for cidr in postgresql_allowed_cidrs %}
+host    {{ db_name }}            {{ odoo_db_user }}            {{ cidr }}            scram-sha-256
+{% endfor %}

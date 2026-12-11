@@ -1,0 +1,22 @@
+---
+common_timezone: "UTC"
+common_packages:
+  - acl
+  - ca-certificates
+  - chrony
+  - curl
+  - gnupg
+  - htop
+  - jq
+  - net-tools
+  - unzip
+  - vim
+common_sysctl:
+  net.ipv4.conf.all.rp_filter: "1"
+  net.ipv4.conf.default.rp_filter: "1"
+  net.ipv4.conf.all.accept_redirects: "0"
+  net.ipv4.conf.default.accept_redirects: "0"
+  net.ipv4.conf.all.send_redirects: "0"
+  net.ipv4.icmp_echo_ignore_broadcasts: "1"
+  net.ipv4.tcp_syncookies: "1"
+  kernel.kptr_restrict: "2"

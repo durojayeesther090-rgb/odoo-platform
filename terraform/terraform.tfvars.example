@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and edit.
+aws_region = "eu-west-1"
+
+# Existing EC2 key pair + the matching private key on your machine
+key_name             = "odoo-platform"
+ssh_private_key_path = "~/.ssh/odoo-platform.pem"
+
+# YOUR public IP (find it with: curl -s https://checkip.amazonaws.com), with /32 appended
+admin_cidr = "203.0.113.7/32"
+
+odoo_instance_count = 2

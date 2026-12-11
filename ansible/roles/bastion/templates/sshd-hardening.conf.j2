@@ -1,0 +1,26 @@
+# Managed by Ansible (role: bastion). Do not edit by hand.
+Port {{ bastion_ssh_port }}
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+AllowUsers {{ bastion_allowed_users | join(' ') }}
+
+MaxAuthTries {{ bastion_max_auth_tries }}
+LoginGraceTime {{ bastion_login_grace_time }}
+ClientAliveInterval {{ bastion_client_alive_interval }}
+ClientAliveCountMax {{ bastion_client_alive_count_max }}
+MaxSessions 10
+
+# A bastion must forward TCP (ProxyJump / ssh -W / -L rely on it)...
+AllowTcpForwarding yes
+# ...but nothing else: no agent forwarding, X11, tunnels or gateway ports.
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+GatewayPorts no
+
+UseDNS no
+LogLevel VERBOSE
+Banner /etc/issue.net

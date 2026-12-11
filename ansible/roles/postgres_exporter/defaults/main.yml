@@ -1,0 +1,9 @@
+---
+# yamllint disable rule:line-length
+postgres_exporter_version: "0.15.0"
+postgres_exporter_arch: "amd64"
+postgres_exporter_listen: "0.0.0.0:9187"
+postgres_exporter_user: postgres_exporter
+postgres_exporter_install_dir: "/opt/postgres_exporter-{{ postgres_exporter_version }}.linux-{{ postgres_exporter_arch }}"
+postgres_exporter_url: >-
+  https://github.com/prometheus-community/postgres_exporter/releases/download/v{{ postgres_exporter_version }}/postgres_exporter-{{ postgres_exporter_version }}.linux-{{ postgres_exporter_arch }}.tar.gz

@@ -1,0 +1,42 @@
+---
+- name: Wait for cloud-init to finish (it can hold the apt lock on first boot)
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+  failed_when: false
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    lock_timeout: 300
+
+- name: Set the timezone
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+
+- name: Ensure time synchronisation is running
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Apply baseline kernel/network hardening
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-hardening.conf
+    reload: true
+    state: present
+  loop: "{{ common_sysctl | dict2items }}"
+
+- name: Ensure unattended security upgrades are installed
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+    lock_timeout: 300

@@ -1,0 +1,10 @@
+---
+# Database tier: PostgreSQL on a plain Ubuntu host in the private DB subnet.
+- name: Configure the PostgreSQL server
+  hosts: db
+  become: true
+  roles:
+    - common
+    - node_exporter
+    - postgresql
+    - postgres_exporter

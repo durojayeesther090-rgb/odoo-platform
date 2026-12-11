@@ -1,0 +1,21 @@
+---
+postgresql_version: "14"          # Ubuntu 22.04 ships PostgreSQL 14
+postgresql_conf_dir: "/etc/postgresql/{{ postgresql_version }}/main"
+
+# Who may connect over the network (application subnets only).
+postgresql_allowed_cidrs: "{{ app_subnet_cidrs }}"
+
+# Listen on loopback + the host's private address (never 0.0.0.0).
+postgresql_listen_addresses: "localhost,{{ ansible_default_ipv4.address }}"
+
+# Memory tuning derived from the instance size (rules of thumb from the PostgreSQL docs).
+postgresql_max_connections: 100
+postgresql_shared_buffers_mb: "{{ (ansible_memtotal_mb * 0.25) | int }}"
+postgresql_effective_cache_size_mb: "{{ (ansible_memtotal_mb * 0.6) | int }}"
+postgresql_maintenance_work_mem_mb: "{{ [(ansible_memtotal_mb * 0.05) | int, 512] | min }}"
+postgresql_work_mem_mb: 8
+
+postgresql_packages:
+  - "postgresql-{{ postgresql_version }}"
+  - postgresql-contrib
+  - python3-psycopg2   # required by the community.postgresql Ansible modules

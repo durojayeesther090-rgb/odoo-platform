@@ -1,0 +1,7 @@
+---
+# Full deployment, in dependency order: DB -> app -> monitoring -> verification.
+# (Bastion and Odoo hosts come from pre-baked AMIs; Terraform launches them.)
+- ansible.builtin.import_playbook: db.yml
+- ansible.builtin.import_playbook: odoo.yml
+- ansible.builtin.import_playbook: monitoring.yml
+- ansible.builtin.import_playbook: verify.yml

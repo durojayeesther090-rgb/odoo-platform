@@ -1,0 +1,10 @@
+# Managed by Ansible (role: bastion)
+[DEFAULT]
+backend  = systemd
+bantime  = {{ bastion_fail2ban_bantime }}
+findtime = {{ bastion_fail2ban_findtime }}
+maxretry = {{ bastion_fail2ban_maxretry }}
+
+[sshd]
+enabled = true
+port    = {{ bastion_ssh_port }}

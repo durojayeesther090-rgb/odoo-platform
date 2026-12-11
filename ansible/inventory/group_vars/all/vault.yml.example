@@ -1,0 +1,15 @@
+---
+# Copy to vault.yml, fill in REAL values, then encrypt:
+#   cp vault.yml.example vault.yml
+#   ansible-vault encrypt vault.yml
+# The ENCRYPTED vault.yml is safe to commit (CI checks it really is encrypted).
+# NEVER commit it before running `ansible-vault encrypt`. In CI the vault password
+# comes from the ANSIBLE_VAULT_PASSWORD secret.
+#
+# Use URL-safe characters (letters, digits, - _ .) for DB passwords: the
+# postgres_exporter connection string embeds the password.
+
+vault_odoo_db_password: "CHANGE-ME-odoo-db-password"
+vault_exporter_db_password: "CHANGE-ME-exporter-db-password"
+vault_odoo_admin_passwd: "CHANGE-ME-odoo-master-password"
+vault_grafana_admin_password: "CHANGE-ME-grafana-admin-password"

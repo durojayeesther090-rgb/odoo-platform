@@ -1,0 +1,20 @@
+---
+# Run by Packer at image build time (not at deploy time).
+- name: Build the Odoo ERP machine image
+  hosts: all
+  become: true
+  roles:
+    - common
+    - node_exporter
+    - odoo_image
+  post_tasks:
+    - name: Clean apt caches so the image is small
+      ansible.builtin.apt:
+        autoclean: true
+        autoremove: true
+        clean: true
+
+    - name: Remove the temporary Packer SSH key (cloud-init re-adds the launch key pair per instance)
+      ansible.builtin.file:
+        path: /home/ubuntu/.ssh/authorized_keys
+        state: absent

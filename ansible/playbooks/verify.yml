@@ -1,0 +1,91 @@
+---
+# Smoke tests. Each play proves one property of the architecture.
+# Run on its own with: ansible-playbook playbooks/verify.yml
+
+- name: "Security: the database must NOT be reachable from the bastion"
+  hosts: bastion
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Try to open a TCP connection to PostgreSQL (expected to fail)
+      ansible.builtin.wait_for:
+        host: "{{ db_host }}"
+        port: "{{ db_port }}"
+        timeout: 5
+      register: bastion_to_db
+      # The security group allows 5432 only from the Odoo tier, so success here is a FAILURE.
+      failed_when: bastion_to_db is succeeded
+
+- name: "Connectivity: the app tier can log in to PostgreSQL"
+  hosts: odoo
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Run SELECT 1 as the odoo role over the network
+      ansible.builtin.command:
+        argv: [psql, "-h", "{{ db_host }}", "-U", "{{ odoo_db_user }}", "-d", "{{ db_name }}", "-tAc", "SELECT 1"]
+      environment:
+        PGPASSWORD: "{{ odoo_db_password }}"
+      register: db_login
+      changed_when: false
+      failed_when: db_login.stdout | trim != "1"
+      no_log: true
+
+    - name: Odoo health endpoint answers locally
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8069/web/health"
+        status_code: 200
+      register: odoo_health
+      retries: 12
+      delay: 10
+      until: odoo_health.status == 200
+
+- name: "Observability: Prometheus targets and Grafana are healthy"
+  hosts: monitoring
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Fetch active Prometheus targets
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:9090/api/v1/targets?state=active"
+        return_content: true
+      register: prom_targets
+      retries: 12
+      delay: 10
+      until: >-
+        prom_targets.json.data.activeTargets
+        | rejectattr('health', 'equalto', 'up') | list | length == 0
+
+    - name: Report how many targets are up
+      ansible.builtin.debug:
+        msg: "{{ prom_targets.json.data.activeTargets | length }} Prometheus targets, all up"
+
+    - name: Grafana API is healthy
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3000/api/health"
+        status_code: 200
+
+    - name: Grafana can query the Prometheus datasource
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:3000/api/datasources/uid/prometheus/health"
+        url_username: admin
+        url_password: "{{ grafana_admin_password }}"
+        force_basic_auth: true
+        status_code: 200
+      no_log: true
+
+- name: "End to end: the public load balancer reaches Odoo"
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Request /web/health through the ALB
+      ansible.builtin.uri:
+        url: "http://{{ alb_dns_name }}/web/health"
+        status_code: 200
+      register: alb_health
+      retries: 12
+      delay: 10
+      until: alb_health.status == 200
+      when: alb_dns_name is defined

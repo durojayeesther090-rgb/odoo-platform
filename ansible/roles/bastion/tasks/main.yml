@@ -1,0 +1,85 @@
+---
+- name: Install bastion security packages
+  ansible.builtin.apt:
+    name: "{{ bastion_packages }}"
+    state: present
+    lock_timeout: 300
+
+# --- SSH hardening ----------------------------------------------------------
+# Ubuntu's sshd_config starts with "Include sshd_config.d/*.conf" and sshd uses the
+# FIRST value it sees, so a low-numbered drop-in wins over cloud-init's 50-* file.
+- name: Deploy hardened sshd drop-in
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-bastion-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart ssh
+
+- name: Validate the effective sshd configuration before applying it
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Deploy legal/warning banner
+  ansible.builtin.copy:
+    src: issue.net
+    dest: /etc/issue.net
+    owner: root
+    group: root
+    mode: "0644"
+
+# --- Brute-force protection -------------------------------------------------
+- name: Configure fail2ban
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Enable fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+
+# --- Auditing ---------------------------------------------------------------
+- name: Deploy audit rules (SSH config, sudoers, user/group changes)
+  ansible.builtin.copy:
+    src: bastion.rules
+    dest: /etc/audit/rules.d/bastion.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load audit rules
+
+- name: Enable auditd
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: true
+
+# --- Host firewall (defence in depth; the security group is the primary control)
+- name: Allow SSH through the host firewall
+  community.general.ufw:
+    rule: allow
+    port: "{{ bastion_ssh_port }}"
+    proto: tcp
+
+- name: Allow Prometheus to scrape node_exporter from inside the VPC
+  community.general.ufw:
+    rule: allow
+    port: "{{ bastion_node_exporter_port }}"
+    proto: tcp
+    src: "{{ vpc_cidr }}"
+
+- name: Deny all other inbound traffic and enable the firewall
+  community.general.ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: Apply pending handlers now so SSH is validated while the build session is open
+  ansible.builtin.meta: flush_handlers

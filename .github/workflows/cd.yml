@@ -1,0 +1,183 @@
+name: CD
+
+# Build -> Plan -> (human approval) -> Apply -> Configure -> Verify.
+# Triggered manually, or automatically when changes land on main.
+on:
+  workflow_dispatch:
+    inputs:
+      build_images:
+        description: "Rebuild the bastion and Odoo AMIs first"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "packer/**"
+      - "terraform/**"
+      - "ansible/**"
+
+permissions:
+  id-token: write   # lets the job exchange its GitHub identity for short-lived AWS credentials (OIDC)
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false   # never interrupt a deployment half-way
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  images:
+    name: Build ${{ matrix.image }} image
+    if: github.event_name == 'push' || inputs.build_images
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [bastion, odoo]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: hashicorp/setup-packer@main
+
+      - name: Install Ansible (used by the Packer provisioner)
+        run: |
+          pip install ansible-core
+          ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Build the AMI (tagged with the commit SHA for traceability)
+        working-directory: packer
+        run: |
+          packer init .
+          packer build \
+            -only="${{ matrix.image }}.amazon-ebs.${{ matrix.image }}" \
+            -var "aws_region=${{ vars.AWS_REGION }}" \
+            -var "build_timestamp=${GITHUB_SHA::8}" \
+            .
+
+  plan:
+    name: Terraform plan
+    needs: images
+    # Run even when the image job was skipped, but not when it failed.
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Write terraform.tfvars from the secret
+        run: echo '${{ secrets.TF_VARS }}' > terraform/terraform.tfvars
+
+      - name: Init and plan
+        working-directory: terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="dynamodb_table=${{ vars.TF_LOCK_TABLE }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}"
+          terraform plan -input=false -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Show the plan in the job summary
+        run: |
+          echo '### Terraform plan' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          head -c 60000 terraform/plan.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: |
+            terraform/tfplan
+            terraform/.terraform.lock.hcl
+          retention-days: 1
+
+  deploy:
+    name: Apply, configure and verify
+    needs: plan
+    runs-on: ubuntu-latest
+    # The "production" environment has required reviewers: the job pauses here until a human approves.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: terraform
+
+      - name: Write terraform.tfvars from the secret
+        run: echo '${{ secrets.TF_VARS }}' > terraform/terraform.tfvars
+
+      - name: Terraform apply (the exact plan that was reviewed)
+        working-directory: terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="dynamodb_table=${{ vars.TF_LOCK_TABLE }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}"
+          terraform apply -input=false tfplan
+        # This step also writes ansible/inventory/hosts.ini (see terraform/inventory.tf)
+
+      - name: Install Ansible
+        run: |
+          pip install ansible-core
+          ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Install the SSH key and vault password
+        run: |
+          mkdir -p ~/.ssh
+          echo '${{ secrets.SSH_PRIVATE_KEY }}' > ~/.ssh/odoo-platform.pem
+          chmod 600 ~/.ssh/odoo-platform.pem
+          echo '${{ secrets.ANSIBLE_VAULT_PASSWORD }}' > ~/.vault_pass
+          chmod 600 ~/.vault_pass
+
+      - name: Wait for the new instances to accept SSH through the bastion
+        working-directory: ansible
+        env:
+          ANSIBLE_VAULT_PASSWORD_FILE: ~/.vault_pass
+        run: ansible all -m ansible.builtin.wait_for_connection -a "timeout=300" -b
+
+      - name: Configure DB, Odoo and monitoring, then run the smoke tests
+        working-directory: ansible
+        env:
+          ANSIBLE_VAULT_PASSWORD_FILE: ~/.vault_pass
+        run: ansible-playbook playbooks/site.yml
+
+      - name: Remove secrets from the runner
+        if: always()
+        run: rm -f ~/.ssh/odoo-platform.pem ~/.vault_pass terraform/terraform.tfvars
+
+      - name: Publish the application URL
+        working-directory: terraform
+        run: |
+          echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Odoo: http://$(terraform output -raw alb_dns_name)" >> "$GITHUB_STEP_SUMMARY"

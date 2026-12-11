@@ -1,0 +1,77 @@
+---
+# A dedicated read-only monitoring role: pg_monitor lets it read statistics views, nothing else.
+- name: Create the monitoring database role
+  community.postgresql.postgresql_user:
+    name: "{{ exporter_db_user }}"
+    password: "{{ exporter_db_password }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    encrypted: true
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Grant the built-in pg_monitor role to it
+  community.postgresql.postgresql_membership:
+    groups: pg_monitor
+    target_roles: "{{ exporter_db_user }}"
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Create the exporter system user
+  ansible.builtin.user:
+    name: "{{ postgres_exporter_user }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Download the postgres_exporter release archive
+  ansible.builtin.get_url:
+    url: "{{ postgres_exporter_url }}"
+    dest: "/tmp/postgres_exporter-{{ postgres_exporter_version }}.tar.gz"
+    mode: "0644"
+
+- name: Unpack postgres_exporter
+  ansible.builtin.unarchive:
+    src: "/tmp/postgres_exporter-{{ postgres_exporter_version }}.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "{{ postgres_exporter_install_dir }}/postgres_exporter"
+    owner: root
+    group: root
+  notify: Restart postgres_exporter
+
+- name: Link the versioned binary into PATH
+  ansible.builtin.file:
+    src: "{{ postgres_exporter_install_dir }}/postgres_exporter"
+    dest: /usr/local/bin/postgres_exporter
+    state: link
+  notify: Restart postgres_exporter
+
+- name: Store the connection string in a root-only environment file
+  ansible.builtin.template:
+    src: postgres_exporter.env.j2
+    dest: /etc/default/postgres_exporter
+    owner: root
+    group: "{{ postgres_exporter_user }}"
+    mode: "0640"
+  no_log: true
+  notify: Restart postgres_exporter
+
+- name: Install the systemd unit
+  ansible.builtin.template:
+    src: postgres_exporter.service.j2
+    dest: /etc/systemd/system/postgres_exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart postgres_exporter
+
+- name: Enable and start postgres_exporter
+  ansible.builtin.systemd:
+    name: postgres_exporter
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,17 @@
+---
+odoo_http_port: 8069
+odoo_data_dir: /var/lib/odoo
+odoo_log_dir: /var/log/odoo
+odoo_conf: /etc/odoo/odoo.conf
+
+# 0 = threaded mode (simple; websocket/longpolling share the HTTP port, which works with the ALB).
+# >0 = multiprocessing (needs a second port + ALB path rule for /websocket). See docs/design-decisions.md.
+odoo_workers: 0
+
+odoo_limit_memory_hard: 2684354560
+odoo_limit_memory_soft: 2147483648
+odoo_limit_time_cpu: 600
+odoo_limit_time_real: 1200
+
+odoo_init_marker: /var/lib/odoo/.db_initialised
+odoo_init_timeout: 1800

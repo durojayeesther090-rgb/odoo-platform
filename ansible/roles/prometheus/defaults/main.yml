@@ -1,0 +1,19 @@
+---
+prometheus_version: "2.55.1"
+prometheus_arch: "amd64"
+prometheus_user: prometheus
+# Bound to loopback: only Grafana (same host) and SSH tunnels from the bastion can reach it.
+prometheus_listen: "127.0.0.1:9090"
+prometheus_retention: "15d"
+prometheus_scrape_interval: "15s"
+prometheus_data_dir: /var/lib/prometheus
+prometheus_config_dir: /etc/prometheus
+prometheus_install_dir: "/opt/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}"
+prometheus_url: >-
+  https://github.com/prometheus/prometheus/releases/download/v{{ prometheus_version }}/prometheus-{{ prometheus_version }}.linux-{{ prometheus_arch }}.tar.gz
+
+# Ports the exporters listen on (must match the exporter roles).
+prometheus_node_port: 9100
+prometheus_postgres_exporter_port: 9187
+prometheus_blackbox_address: "127.0.0.1:9115"
+prometheus_odoo_port: 8069

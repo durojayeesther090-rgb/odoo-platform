@@ -1,0 +1,34 @@
+; Managed by Ansible (role: odoo_app). Do not edit by hand.
+[options]
+; --- Database (PostgreSQL in the private DB subnet) ---
+db_host = {{ db_host }}
+db_port = {{ db_port }}
+db_user = {{ odoo_db_user }}
+db_password = {{ odoo_db_password }}
+db_name = {{ db_name }}
+; NOTE: no dbfilter on purpose. With db_name set and no dbfilter, Odoo never lists databases,
+; so it never needs access to the "postgres" maintenance database.
+list_db = False
+without_demo = all
+
+; --- Security ---
+admin_passwd = {{ odoo_admin_passwd }}
+; The ALB terminates the client connection; trust X-Forwarded-* headers from it.
+proxy_mode = True
+
+; --- Network ---
+http_interface = 0.0.0.0
+http_port = {{ odoo_http_port }}
+
+; --- Performance ---
+workers = {{ odoo_workers }}
+limit_memory_hard = {{ odoo_limit_memory_hard }}
+limit_memory_soft = {{ odoo_limit_memory_soft }}
+limit_time_cpu = {{ odoo_limit_time_cpu }}
+limit_time_real = {{ odoo_limit_time_real }}
+
+; --- Paths and logging ---
+data_dir = {{ odoo_data_dir }}
+addons_path = /usr/lib/python3/dist-packages/odoo/addons
+logfile = {{ odoo_log_dir }}/odoo-server.log
+log_level = info
