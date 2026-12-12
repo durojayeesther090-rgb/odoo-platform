@@ -106,9 +106,18 @@ Tear down with `make destroy` (AMIs and snapshots remain; delete them in the con
 
 ## Validation status
 
-Static checks that passed: `yamllint` (clean), every Jinja template rendered with strict undefined-variable checking and the output parsed (Prometheus config, alert rules, `pg_hba.conf`, `odoo.conf`), Grafana dashboard JSON, and Ansible inventory parsing.
+The platform was deployed to AWS (eu-west-1) from this repository and verified.
 
-**Not yet executed against real AWS:** `packer build`, `terraform apply`, and the playbook runs. Run `make fmt` once, then push so CI executes `terraform validate`, `packer validate` and `ansible-lint` / `--syntax-check`. Treat the first real deployment as the final test and keep the [runbook troubleshooting](docs/runbook.md#6-troubleshooting) handy.
+| Stage | Result |
+|---|---|
+| Packer | Bastion and Odoo images built |
+| Terraform | 61 resources created |
+| Ansible | All five hosts configured, `failed=0` |
+| `make verify` | Passed: both Odoo nodes log in to PostgreSQL, Odoo health check passes, 9 Prometheus targets up, Grafana queries Prometheus, load balancer reaches Odoo |
+| Security test | Bastion to database port 5432 times out (the database is reachable only from the Odoo tier) |
+| CI (`ci.yml`) | Lint and validation jobs for Ansible, Terraform and Packer |
+
+Not executed: the deployment workflow `cd.yml`, which needs an AWS OIDC role and repository secrets (see [docs/ci-cd.md](docs/ci-cd.md)). Deployment defects found and fixed are listed in [docs/runbook.md](docs/runbook.md#6-troubleshooting) and in the assessment report.
 
 ## Deployment evidence
 
