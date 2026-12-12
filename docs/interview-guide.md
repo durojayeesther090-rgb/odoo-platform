@@ -68,7 +68,7 @@ Tells Odoo it's behind a reverse proxy so it trusts `X-Forwarded-For/Proto` head
 Threaded mode is simplest and works with an ALB because websockets share port 8069. For heavier load I'd use workers > 0, which moves websockets to 8072 and requires an extra ALB listener rule and target group.
 
 **Why no `dbfilter`?**
-With `db_name` set and no `dbfilter`, Odoo doesn't enumerate databases, so it never touches the `postgres` maintenance DB, which lets me keep `pg_hba.conf` to a single database.
+With `db_name` set and no `dbfilter`, Odoo doesn't enumerate databases at runtime. First-run init does check `pg_database` via the `postgres` maintenance DB, which I only found by deploying for real, so `pg_hba.conf` allows `odoo` on `odoo` and on `postgres` (read-only catalog, no privileges). Removable after init.
 
 **How do you know the deployment worked?**
 `verify.yml` runs: negative network test, app→DB login, Odoo health, all Prometheus targets up, Grafana datasource healthy, and the ALB end-to-end.

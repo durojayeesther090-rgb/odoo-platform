@@ -26,6 +26,15 @@ resource "aws_lb_target_group" "odoo" {
     unhealthy_threshold = 3
   }
 
+  # Odoo keeps login sessions in files on each node. Without stickiness the ALB would send the
+  # next request to the other node, which has no such session, and the user bounces back to the
+  # login page. A cookie pins each browser to one node. (Production fix: shared session store.)
+  stickiness {
+    type            = "lb_cookie"
+    enabled         = true
+    cookie_duration = 86400
+  }
+
   deregistration_delay = 30
 
   tags = { Name = "${var.project}-odoo-tg" }

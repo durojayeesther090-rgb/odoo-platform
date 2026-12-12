@@ -6,8 +6,8 @@ db_port = {{ db_port }}
 db_user = {{ odoo_db_user }}
 db_password = {{ odoo_db_password }}
 db_name = {{ db_name }}
-; NOTE: no dbfilter on purpose. With db_name set and no dbfilter, Odoo never lists databases,
-; so it never needs access to the "postgres" maintenance database.
+; NOTE: no dbfilter on purpose. With db_name set and no dbfilter, Odoo never lists databases at
+; runtime. Only first-run init (--init) touches the "postgres" maintenance database (see pg_hba).
 list_db = False
 without_demo = all
 

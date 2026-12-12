@@ -9,7 +9,6 @@ app_subnet_cidrs:
   - "10.0.11.0/24"
 
 # Database (PostgreSQL) -------------------------------------------------------
-db_host: "10.0.20.10"          # overridden by Terraform
 db_port: 5432
 db_name: odoo
 odoo_db_user: odoo

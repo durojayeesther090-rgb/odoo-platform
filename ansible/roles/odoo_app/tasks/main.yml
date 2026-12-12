@@ -44,6 +44,9 @@
     enabled: true
     state: started
 
+- name: Apply any pending restart before the health check
+  ansible.builtin.meta: flush_handlers
+
 - name: Wait for the health endpoint (this is what the ALB checks too)
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ odoo_app_http_port }}/web/health"

@@ -13,3 +13,10 @@ host    all             all             ::1/128                 scram-sha-256
 {% for cidr in postgresql_allowed_cidrs %}
 host    {{ db_name }}            {{ odoo_db_user }}            {{ cidr }}            scram-sha-256
 {% endfor %}
+
+# Odoo's first-run initialisation checks pg_database, which means connecting to the "postgres"
+# maintenance database. The odoo role has no privileges there beyond reading the catalog.
+# For stricter lockdown, remove this block once the database has been initialised.
+{% for cidr in postgresql_allowed_cidrs %}
+host    postgres        {{ odoo_db_user }}            {{ cidr }}            scram-sha-256
+{% endfor %}

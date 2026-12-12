@@ -56,7 +56,8 @@
 
 - name: Revoke default PUBLIC access to the Odoo database
   community.postgresql.postgresql_privs:
-    db: "{{ db_name }}"
+    login_db: "{{ db_name }}"
+    objs: "{{ db_name }}"
     type: database
     privs: CONNECT
     role: PUBLIC
